@@ -216,7 +216,7 @@ export function EventFormModal({
           error={fieldErrors.venue}
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <div className="sm:col-span-1">
             <Input
               label="Ticket price (₹)"
@@ -241,7 +241,7 @@ export function EventFormModal({
               error={fieldErrors.availableSeats}
             />
           </div>
-          <div className="sm:col-span-1">
+          <div className="sm:col-span-2">
             <Input
               label="Date and time"
               type="datetime-local"
