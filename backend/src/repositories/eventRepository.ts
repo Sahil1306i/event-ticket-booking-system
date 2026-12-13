@@ -234,16 +234,17 @@ export class EventRepository {
     }
   }
 
-  deductSeats(eventId: number, tickets: number, updatedAt: string): boolean {
+  deductSeats(eventId: number, tickets: number, nowIso: string): boolean {
     const result = this.db
       .prepare(
         `UPDATE events
          SET available_seats = available_seats - ?,
              updated_at = ?
          WHERE id = ?
-           AND available_seats >= ?`
+           AND available_seats >= ?
+           AND event_datetime > ?`
       )
-      .run(tickets, updatedAt, eventId, tickets);
+      .run(tickets, nowIso, eventId, tickets, nowIso);
 
     return result.changes === 1;
   }

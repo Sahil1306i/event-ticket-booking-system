@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { Booking } from '../models/booking';
-import { ConflictError, NotFoundError } from '../models/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../models/errors';
 import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRepository } from '../repositories/eventRepository';
 
@@ -20,12 +20,23 @@ export class BookingService {
       }
 
       const bookedAt = this.now().toISOString();
-      const deducted = this.eventRepository.deductSeats(eventId, tickets, bookedAt);
-      if (!deducted) {
+      if (event.eventDatetime <= bookedAt) {
+        throw new ConflictError('Cannot book an event that has already started');
+      }
+
+      if (event.availableSeats < tickets) {
         throw new ConflictError('Insufficient available seats');
       }
 
       const totalPrice = event.ticketPrice * tickets;
+      if (!Number.isSafeInteger(totalPrice)) {
+        throw new ValidationError('Total price exceeds safe integer range');
+      }
+
+      const deducted = this.eventRepository.deductSeats(eventId, tickets, bookedAt);
+      if (!deducted) {
+        throw new ConflictError('Insufficient available seats');
+      }
 
       return this.bookingRepository.create({
         userId,
