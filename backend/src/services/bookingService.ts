@@ -1,0 +1,42 @@
+import type Database from 'better-sqlite3';
+import type { Booking } from '../models/booking';
+import { ConflictError, NotFoundError } from '../models/errors';
+import type { BookingRepository } from '../repositories/bookingRepository';
+import type { EventRepository } from '../repositories/eventRepository';
+
+export class BookingService {
+  constructor(
+    private readonly db: Database.Database,
+    private readonly eventRepository: EventRepository,
+    private readonly bookingRepository: BookingRepository,
+    private readonly now: () => Date = () => new Date()
+  ) {}
+
+  bookEvent(userId: number, eventId: number, tickets: number): Booking {
+    const runBooking = this.db.transaction((): Booking => {
+      const event = this.eventRepository.findById(eventId);
+      if (!event) {
+        throw new NotFoundError('Event not found');
+      }
+
+      const bookedAt = this.now().toISOString();
+      const deducted = this.eventRepository.deductSeats(eventId, tickets, bookedAt);
+      if (!deducted) {
+        throw new ConflictError('Insufficient available seats');
+      }
+
+      const totalPrice = event.ticketPrice * tickets;
+
+      return this.bookingRepository.create({
+        userId,
+        eventId,
+        tickets,
+        totalPrice,
+        bookedAt,
+        status: 'CONFIRMED',
+      });
+    });
+
+    return runBooking();
+  }
+}

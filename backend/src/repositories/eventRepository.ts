@@ -233,4 +233,18 @@ export class EventRepository {
       throw error;
     }
   }
+
+  deductSeats(eventId: number, tickets: number, updatedAt: string): boolean {
+    const result = this.db
+      .prepare(
+        `UPDATE events
+         SET available_seats = available_seats - ?,
+             updated_at = ?
+         WHERE id = ?
+           AND available_seats >= ?`
+      )
+      .run(tickets, updatedAt, eventId, tickets);
+
+    return result.changes === 1;
+  }
 }
