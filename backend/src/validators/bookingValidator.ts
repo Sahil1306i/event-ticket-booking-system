@@ -11,3 +11,10 @@ export const bookEventSchema = z
   .strict();
 
 export type BookEventInput = z.infer<typeof bookEventSchema>;
+
+export const bookingIdParamSchema = z
+  .string()
+  .trim()
+  .regex(/^[1-9]\d*$/, 'Invalid booking ID')
+  .transform(Number)
+  .refine(Number.isSafeInteger, 'Invalid booking ID');

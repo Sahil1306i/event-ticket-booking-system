@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { UnauthorizedError } from '../models/errors';
 import type { BookingService } from '../services/bookingService';
-import { bookEventSchema } from '../validators/bookingValidator';
+import { bookEventSchema, bookingIdParamSchema } from '../validators/bookingValidator';
 import { eventIdParamSchema } from '../validators/eventValidator';
 
 export class BookingController {
@@ -37,6 +37,24 @@ export class BookingController {
       res.status(200).json({
         success: true,
         data: { bookings },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  cancel = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const bookingId = bookingIdParamSchema.parse(req.params.id);
+      const booking = this.bookingService.cancelBooking(req.user.id, bookingId);
+
+      res.status(200).json({
+        success: true,
+        data: { booking },
       });
     } catch (error) {
       next(error);

@@ -98,4 +98,18 @@ export class BookingRepository {
       },
     }));
   }
+
+  markCancelled(bookingId: number, userId: number): boolean {
+    const result = this.db
+      .prepare(
+        `UPDATE bookings
+         SET status = 'CANCELLED'
+         WHERE id = ?
+           AND user_id = ?
+           AND status = 'CONFIRMED'`
+      )
+      .run(bookingId, userId);
+
+    return result.changes === 1;
+  }
 }
