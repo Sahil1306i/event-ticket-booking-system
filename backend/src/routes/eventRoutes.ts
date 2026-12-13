@@ -8,6 +8,7 @@ export function createEventRoutes(
 ): Router {
   const router = Router();
 
+  router.get('/', authenticate, eventController.listUpcoming);
   router.post('/', authenticate, authorizeAdmin, eventController.create);
 
   return router;

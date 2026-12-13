@@ -18,6 +18,10 @@ export class EventService {
     return this.eventRepository.create(input);
   }
 
+  listUpcomingEvents(): Event[] {
+    return this.eventRepository.findUpcoming(this.currentIsoTimestamp());
+  }
+
   protected currentIsoTimestamp(): string {
     return this.now().toISOString();
   }

@@ -99,4 +99,18 @@ export class EventRepository {
 
     return row ? mapEventRow(row) : null;
   }
+
+  findUpcoming(nowIso: string): Event[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, event_code, name, venue, category, event_datetime,
+                ticket_price, available_seats, created_at, updated_at
+         FROM events
+         WHERE event_datetime > ?
+         ORDER BY event_datetime ASC, id ASC`
+      )
+      .all(nowIso) as EventRow[];
+
+    return rows.map(mapEventRow);
+  }
 }
