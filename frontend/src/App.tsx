@@ -1,8 +1,22 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="*" element={<div>Evently App</div>} />
+    </Routes>
+  );
+}
+
 export function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900">
-      <h1 className="text-2xl font-semibold">Event Ticket Booking System</h1>
-    </main>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
 
