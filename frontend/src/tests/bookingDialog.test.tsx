@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,13 +69,14 @@ describe('Ticket Booking Dialog', () => {
     renderPage();
     await user.click(await screen.findByRole('button', { name: /book now/i }));
 
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getAllByText('Symphony Under Stars').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('₹750')).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText('Symphony Under Stars')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('booking-total-price')).toHaveTextContent('₹750');
 
     const decreaseBtn = screen.getByRole('button', { name: /decrease ticket quantity/i });
     const increaseBtn = screen.getByRole('button', { name: /increase ticket quantity/i });
-    const qtyInput = screen.getByLabelText(/ticket quantity/i) as HTMLInputElement;
+    const qtyInput = screen.getByRole('spinbutton', { name: /ticket quantity/i }) as HTMLInputElement;
 
     expect(qtyInput.value).toBe('1');
     expect(decreaseBtn).toBeDisabled();

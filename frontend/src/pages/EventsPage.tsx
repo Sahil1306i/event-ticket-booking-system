@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { CalendarX2 } from 'lucide-react';
+import { BookTicketsModal } from '../components/bookings/BookTicketsModal';
 import { EventCard } from '../components/events/EventCard';
 import {
   EMPTY_EVENT_FILTERS,
@@ -86,6 +87,7 @@ export function EventsPage() {
   const [filterError, setFilterError] = useState<string | null>(null);
   const [draftFilters, setDraftFilters] = useState<EventFilterFormValues>(EMPTY_EVENT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<EventFilterFormValues>(EMPTY_EVENT_FILTERS);
+  const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const latestRequestIdRef = useRef(0);
@@ -185,6 +187,11 @@ export function EventsPage() {
     return chips;
   }, [appliedFilters]);
 
+  const selectedEvent = useMemo(
+    () => events.find((item) => item.id === selectedEventId) ?? null,
+    [events, selectedEventId]
+  );
+
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-slate-200/80 bg-white px-6 py-8 shadow-xs sm:px-8">
@@ -273,12 +280,19 @@ export function EventsPage() {
                 key={item.id}
                 event={item}
                 nowMs={nowMs}
-                onBookClick={() => {}}
+                onBookClick={(selected) => setSelectedEventId(selected.id)}
               />
             ))}
           </div>
         )}
       </section>
+
+      <BookTicketsModal
+        event={selectedEvent}
+        onClose={() => setSelectedEventId(null)}
+        onBookingSuccess={() => void fetchEvents(appliedFilters)}
+        onInventoryChanged={() => void fetchEvents(appliedFilters)}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
+import { ToastProvider } from '../context/ToastContext';
 
 describe('Protected routes and administrator guards', () => {
   beforeEach(() => {
@@ -26,7 +27,9 @@ describe('Protected routes and administrator guards', () => {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <AuthProvider>
-          <AppRoutes />
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
         </AuthProvider>
       </MemoryRouter>
     );
