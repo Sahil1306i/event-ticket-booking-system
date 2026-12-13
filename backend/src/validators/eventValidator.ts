@@ -158,3 +158,15 @@ export const eventIdParamSchema = z
   .regex(/^[1-9]\d*$/, 'Invalid event ID')
   .transform(Number)
   .refine(Number.isSafeInteger, 'Invalid event ID');
+
+export const addSeatsSchema = z
+  .object({
+    seats: z
+      .number({ invalid_type_error: 'seats must be a number' })
+      .int('seats must be an integer')
+      .positive('seats must be greater than 0')
+      .refine(Number.isSafeInteger, 'seats must be a safe integer'),
+  })
+  .strict();
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

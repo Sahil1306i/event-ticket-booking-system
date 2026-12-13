@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { runImmediateTransaction } from '../database';
-import { ConflictError, NotFoundError } from '../models/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../models/errors';
 import type { Event } from '../models/event';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { EventBodyInput, EventSearchQueryInput } from '../validators/eventValidator';
@@ -81,6 +81,39 @@ export class EventService {
       return;
     }
     execute();
+  }
+
+  addSeats(id: number, seats: number): Event {
+    const execute = (): Event => {
+      const existing = this.eventRepository.findById(id);
+      if (!existing) {
+        throw new NotFoundError('Event not found');
+      }
+
+      const maxAllowedExisting = Number.MAX_SAFE_INTEGER - seats;
+      if (existing.availableSeats > maxAllowedExisting) {
+        throw new ValidationError('Seat count exceeds safe integer limit');
+      }
+
+      const incremented = this.eventRepository.addSeats(
+        id,
+        seats,
+        this.currentIsoTimestamp(),
+        maxAllowedExisting
+      );
+      if (!incremented) {
+        throw new ValidationError('Seat count exceeds safe integer limit');
+      }
+
+      const updated = this.eventRepository.findById(id);
+      if (!updated) {
+        throw new Error('Failed to retrieve updated event');
+      }
+
+      return updated;
+    };
+
+    return this.db ? runImmediateTransaction(this.db, execute) : execute();
   }
 
   protected currentIsoTimestamp(): string {

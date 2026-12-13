@@ -248,4 +248,23 @@ export class EventRepository {
 
     return result.changes === 1;
   }
+
+  addSeats(
+    eventId: number,
+    seats: number,
+    updatedAt: string,
+    maxAllowedExistingSeats: number
+  ): boolean {
+    const result = this.db
+      .prepare(
+        `UPDATE events
+         SET available_seats = available_seats + ?,
+             updated_at = ?
+         WHERE id = ?
+           AND available_seats <= ?`
+      )
+      .run(seats, updatedAt, eventId, maxAllowedExistingSeats);
+
+    return result.changes === 1;
+  }
 }
