@@ -90,8 +90,9 @@ export class EventService {
         throw new NotFoundError('Event not found');
       }
 
-      const maxAllowedExisting = Number.MAX_SAFE_INTEGER - seats;
-      if (existing.availableSeats > maxAllowedExisting) {
+      const confirmedTickets = this.eventRepository.getConfirmedTicketsCount(id);
+      const maxAllowedExisting = Number.MAX_SAFE_INTEGER - seats - confirmedTickets;
+      if (maxAllowedExisting < 0 || existing.availableSeats > maxAllowedExisting) {
         throw new ValidationError('Seat count exceeds safe integer limit');
       }
 

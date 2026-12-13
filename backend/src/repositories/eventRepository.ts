@@ -181,6 +181,18 @@ export class EventRepository {
     return row !== undefined;
   }
 
+  getConfirmedTicketsCount(eventId: number): number {
+    const row = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(tickets), 0) AS total
+         FROM bookings
+         WHERE event_id = ? AND status = 'CONFIRMED'`
+      )
+      .get(eventId) as { total: number };
+
+    return row.total;
+  }
+
   update(id: number, input: UpdateEventInput): Event {
     try {
       this.db
