@@ -1,7 +1,13 @@
+import type Database from 'better-sqlite3';
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 
-export function createApp(): Express {
+export interface AppOptions {
+  db?: Database.Database;
+  jwtSecret?: string;
+}
+
+export function createApp(_options: AppOptions = {}): Express {
   const app = express();
 
   app.use(cors());
