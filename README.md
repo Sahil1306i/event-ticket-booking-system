@@ -5,8 +5,8 @@ Incubyte TDD hiring assessment project.
 ## Tech Stack
 
 - **Backend:** Node.js, Express, TypeScript, SQLite (`better-sqlite3`), JWT, `bcrypt`, Zod
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS
-- **Testing:** Vitest, Supertest
+- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router, Lucide React
+- **Testing:** Vitest, Supertest, React Testing Library
 
 ## Project Structure
 
@@ -43,12 +43,32 @@ The command is idempotent:
 - If an `ADMIN` with `ADMIN_EMAIL` already exists, it exits safely without overwriting the existing password.
 - If a regular `USER` already exists with `ADMIN_EMAIL`, it refuses to silently promote the account.
 
-### Frontend
+### Seeding Demonstration Events
+
+To populate 11 realistic upcoming demo events across `Music`, `Technology`, `Sports`, `Theatre`, `Workshops`, and `Business` (including a sold-out event and a free event) and optionally seed the configured administrator:
+
+```bash
+cd backend
+npm run seed:demo
+```
+
+The script generates future dates relative to the execution date and is idempotent—existing events and their seat inventory are never overwritten on repeated runs.
+
+### Frontend (`Evently`)
+
+1. Configure `VITE_API_BASE_URL` (defaults to `http://localhost:3000/api` — see `.env.example`).
+2. Install, verify, and run from `frontend/`:
 ```bash
 cd frontend
 npm install
+npm test
+npm run typecheck
 npm run build
+npm run dev
 ```
+
+#### Token Storage Security Note
+For this assessment, the JWT and safe user profile are persisted in `window.sessionStorage` so sessions stay scoped to the active browser tab. Because `sessionStorage` (like `localStorage`) is accessible to JavaScript running on the same origin, any XSS vulnerability could expose the token; in a production deployment, `HttpOnly`, `Secure`, `SameSite` cookies paired with CSRF protection are preferable.
 
 ## Event Management & Search API
 
@@ -220,3 +240,20 @@ All booking and seat management endpoints require `Authorization: Bearer <token>
   }
 }
 ```
+
+## Application Screenshots
+
+All screenshots below were captured from the live Evently frontend running against the Express + SQLite backend with seeded demonstration data:
+
+- [Login](docs/screenshots/01-login.png)
+- [Registration](docs/screenshots/02-registration.png)
+- [Event Discovery](docs/screenshots/03-event-discovery.png)
+- [Event Search & Filters](docs/screenshots/04-event-filters.png)
+- [Ticket Booking Dialog](docs/screenshots/05-booking-dialog.png)
+- [Booking Confirmation](docs/screenshots/06-booking-confirmation.png)
+- [My Bookings](docs/screenshots/07-my-bookings.png)
+- [Cancelled Booking](docs/screenshots/08-cancelled-booking.png)
+- [Admin Dashboard](docs/screenshots/09-admin-dashboard.png)
+- [Create Event Modal](docs/screenshots/10-create-event.png)
+- [Add Seats Modal](docs/screenshots/11-add-seats.png)
+- [Mobile Responsive View](docs/screenshots/12-mobile-view.png)
