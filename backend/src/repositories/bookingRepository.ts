@@ -1,5 +1,10 @@
 import type Database from 'better-sqlite3';
-import type { Booking, BookingStatus, CreateBookingInput } from '../models/booking';
+import type {
+  Booking,
+  BookingStatus,
+  BookingWithEvent,
+  CreateBookingInput,
+} from '../models/booking';
 
 interface BookingRow {
   id: number;
@@ -9,6 +14,14 @@ interface BookingRow {
   total_price: number;
   booked_at: string;
   status: BookingStatus;
+}
+
+interface BookingWithEventRow extends BookingRow {
+  event_code: string;
+  event_name: string;
+  event_venue: string;
+  event_category: string;
+  event_datetime: string;
 }
 
 function mapBookingRow(row: BookingRow): Booking {
@@ -59,5 +72,30 @@ export class BookingRepository {
       .get(id) as BookingRow | undefined;
 
     return row ? mapBookingRow(row) : null;
+  }
+
+  findByUserIdWithEvent(userId: number): BookingWithEvent[] {
+    const rows = this.db
+      .prepare(
+        `SELECT b.id, b.user_id, b.event_id, b.tickets, b.total_price, b.booked_at, b.status,
+                e.event_code, e.name AS event_name, e.venue AS event_venue,
+                e.category AS event_category, e.event_datetime
+         FROM bookings b
+         INNER JOIN events e ON e.id = b.event_id
+         WHERE b.user_id = ?
+         ORDER BY b.booked_at DESC, b.id DESC`
+      )
+      .all(userId) as BookingWithEventRow[];
+
+    return rows.map((row) => ({
+      ...mapBookingRow(row),
+      event: {
+        eventCode: row.event_code,
+        name: row.event_name,
+        venue: row.event_venue,
+        category: row.event_category,
+        eventDatetime: row.event_datetime,
+      },
+    }));
   }
 }

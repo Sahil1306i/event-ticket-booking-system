@@ -25,4 +25,21 @@ export class BookingController {
       next(error);
     }
   };
+
+  getMyBookings = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const bookings = this.bookingService.getUserBookings(req.user.id);
+
+      res.status(200).json({
+        success: true,
+        data: { bookings },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

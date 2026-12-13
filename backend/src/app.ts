@@ -11,6 +11,7 @@ import { BookingRepository } from './repositories/bookingRepository';
 import { EventRepository } from './repositories/eventRepository';
 import { UserRepository } from './repositories/userRepository';
 import { createAuthRoutes } from './routes/authRoutes';
+import { createBookingRoutes } from './routes/bookingRoutes';
 import { createEventRoutes } from './routes/eventRoutes';
 import { AuthService } from './services/authService';
 import { BookingService } from './services/bookingService';
@@ -58,6 +59,7 @@ export function createApp(options: AppOptions = {}): Express {
       '/api/events',
       createEventRoutes(eventController, bookingController, authenticate, authorizeAdmin)
     );
+    app.use('/api/bookings', createBookingRoutes(bookingController, authenticate));
   }
 
   app.use(errorHandler);

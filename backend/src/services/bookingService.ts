@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { runImmediateTransaction } from '../database';
-import type { Booking } from '../models/booking';
+import type { Booking, BookingHistoryItem } from '../models/booking';
 import { ConflictError, NotFoundError, ValidationError } from '../models/errors';
 import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRepository } from '../repositories/eventRepository';
@@ -48,5 +48,15 @@ export class BookingService {
         status: 'CONFIRMED',
       });
     });
+  }
+
+  getUserBookings(userId: number): BookingHistoryItem[] {
+    const nowIso = this.now().toISOString();
+    const bookings = this.bookingRepository.findByUserIdWithEvent(userId);
+
+    return bookings.map((booking) => ({
+      ...booking,
+      canCancel: booking.status === 'CONFIRMED' && booking.event.eventDatetime > nowIso,
+    }));
   }
 }
