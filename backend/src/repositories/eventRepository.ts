@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { ConflictError } from '../models/errors';
-import type { CreateEventInput, Event } from '../models/event';
+import type { CreateEventInput, Event, EventSearchFilters } from '../models/event';
 
 interface EventRow {
   id: number;
@@ -28,6 +28,10 @@ function mapEventRow(row: EventRow): Event {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -111,6 +115,57 @@ export class EventRepository {
       )
       .all(nowIso) as EventRow[];
 
+    return rows.map(mapEventRow);
+  }
+
+  search(filters: EventSearchFilters): Event[] {
+    const conditions: string[] = ['event_datetime > ?'];
+    const params: Array<string | number> = [filters.nowIso];
+
+    if (filters.name) {
+      conditions.push("LOWER(name) LIKE LOWER(?) ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.name)}%`);
+    }
+
+    if (filters.venue) {
+      conditions.push("LOWER(venue) LIKE LOWER(?) ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.venue)}%`);
+    }
+
+    if (filters.category) {
+      conditions.push('LOWER(category) = LOWER(?)');
+      params.push(filters.category);
+    }
+
+    if (filters.startDate) {
+      conditions.push('event_datetime >= ?');
+      params.push(filters.startDate);
+    }
+
+    if (filters.endDate) {
+      conditions.push('event_datetime <= ?');
+      params.push(filters.endDate);
+    }
+
+    if (filters.minPrice !== undefined) {
+      conditions.push('ticket_price >= ?');
+      params.push(filters.minPrice);
+    }
+
+    if (filters.maxPrice !== undefined) {
+      conditions.push('ticket_price <= ?');
+      params.push(filters.maxPrice);
+    }
+
+    const sql = `
+      SELECT id, event_code, name, venue, category, event_datetime,
+             ticket_price, available_seats, created_at, updated_at
+      FROM events
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY event_datetime ASC, id ASC
+    `;
+
+    const rows = this.db.prepare(sql).all(...params) as EventRow[];
     return rows.map(mapEventRow);
   }
 }

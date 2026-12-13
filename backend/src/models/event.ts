@@ -20,3 +20,14 @@ export interface CreateEventInput {
   ticketPrice: number;
   availableSeats: number;
 }
+
+export interface EventSearchFilters {
+  nowIso: string;
+  name?: string | undefined;
+  venue?: string | undefined;
+  category?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+}

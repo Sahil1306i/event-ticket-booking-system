@@ -9,6 +9,7 @@ export function createEventRoutes(
   const router = Router();
 
   router.get('/', authenticate, eventController.listUpcoming);
+  router.get('/search', authenticate, eventController.search);
   router.post('/', authenticate, authorizeAdmin, eventController.create);
 
   return router;

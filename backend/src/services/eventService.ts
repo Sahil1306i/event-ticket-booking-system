@@ -1,7 +1,7 @@
 import { ConflictError } from '../models/errors';
 import type { Event } from '../models/event';
 import type { EventRepository } from '../repositories/eventRepository';
-import type { EventBodyInput } from '../validators/eventValidator';
+import type { EventBodyInput, EventSearchQueryInput } from '../validators/eventValidator';
 
 export class EventService {
   constructor(
@@ -20,6 +20,13 @@ export class EventService {
 
   listUpcomingEvents(): Event[] {
     return this.eventRepository.findUpcoming(this.currentIsoTimestamp());
+  }
+
+  searchEvents(query: EventSearchQueryInput): Event[] {
+    return this.eventRepository.search({
+      ...query,
+      nowIso: this.currentIsoTimestamp(),
+    });
   }
 
   protected currentIsoTimestamp(): string {
