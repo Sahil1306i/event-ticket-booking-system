@@ -26,6 +26,9 @@ npm-debug.log*
 coverage/
 backend/coverage/
 frontend/coverage/
+playwright-report/
+test-results/
+blob-report/
 
 # OS and IDE files
 .DS_Store

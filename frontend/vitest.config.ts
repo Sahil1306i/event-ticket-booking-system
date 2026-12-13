@@ -8,5 +8,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/tests/setup.ts'],
     clearMocks: true,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'json-summary'],
+      reportsDirectory: './coverage',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/tests/**', 'src/**/*.d.ts'],
+    },
   },
 });
