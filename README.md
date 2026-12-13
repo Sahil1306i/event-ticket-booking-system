@@ -92,3 +92,76 @@ All parameters are optional and combinable (`AND`):
 - **Booking history safety**:
   - `PUT /api/events/:id` uses full-update semantics; once bookings exist, unsafe changes to `eventDatetime` or `availableSeats` are rejected with `409 Conflict`, while metadata/price updates preserve historical `bookings.total_price`.
   - `DELETE /api/events/:id` rejects deletion with `409 Conflict` if any booking (confirmed or cancelled) references the event, backed by SQLite `ON DELETE RESTRICT`.
+
+## Ticket Booking & Seat Management API
+
+All booking and seat management endpoints require `Authorization: Bearer <token>`.
+
+| Method | Path | Role | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/events/:id/book` | `USER` / `ADMIN` | Book tickets atomically (`201 Created`) |
+| `POST` | `/api/events/:id/add-seats` | `ADMIN` | Atomically add seat inventory (`200 OK`) |
+
+### Book Tickets (`POST /api/events/:id/book`)
+
+```json
+// Request
+{
+  "tickets": 2
+}
+
+// 201 Created
+{
+  "success": true,
+  "data": {
+    "booking": {
+      "id": 1,
+      "userId": 2,
+      "eventId": 1,
+      "tickets": 2,
+      "totalPrice": 99800,
+      "bookedAt": "2026-12-15T12:00:00.000Z",
+      "status": "CONFIRMED"
+    }
+  }
+}
+```
+
+### Add Seats (`POST /api/events/:id/add-seats` — Admin)
+
+```json
+// Request
+{
+  "seats": 50
+}
+
+// 200 OK
+{
+  "success": true,
+  "data": {
+    "event": {
+      "id": 1,
+      "eventCode": "EVT-2026-01",
+      "name": "Tech Summit 2026",
+      "venue": "Bengaluru Convention Center",
+      "category": "Technology",
+      "eventDatetime": "2026-12-25T13:00:00.000Z",
+      "ticketPrice": 49900,
+      "availableSeats": 200,
+      "createdAt": "2026-12-13T06:40:00.000Z",
+      "updatedAt": "2026-12-15T12:00:00.000Z"
+    }
+  }
+}
+```
+
+### Business Rules, Transactions & Concurrency Protection
+- **Monetary values**: All prices (`ticketPrice`, `totalPrice`) are stored and calculated in integer paise. Requests producing a `totalPrice` or seat sum beyond `Number.MAX_SAFE_INTEGER` are rejected with `400 Bad Request`.
+- **Booking validation & timing**: `tickets` must be a positive safe integer (`.strict()` rejects unknown fields). Bookings for past events or events starting exactly at the current timestamp (`eventDatetime <= now`) are rejected with `409 Conflict`. `userId` is always taken from the verified JWT.
+- **Transaction design (`BEGIN IMMEDIATE`)**: `bookEvent`, `addSeats`, `updateEvent`, and `deleteEvent` execute inside `better-sqlite3` `.immediate()` transactions (`runImmediateTransaction`). This acquires the SQLite write lock before dependent reads, preventing `DEFERRED` lock-upgrade deadlocks (`SQLITE_BUSY`) and stale read-modify-write overwrites.
+- **Atomic SQL updates & rollback**:
+  - Seat deduction uses `UPDATE events SET available_seats = available_seats - ?, updated_at = ? WHERE id = ? AND available_seats >= ? AND event_datetime > ?` and verifies `changes === 1` before inserting the booking. Any booking insertion failure rolls back the entire transaction.
+  - Seat addition uses `UPDATE events SET available_seats = available_seats + ?, updated_at = ? WHERE id = ? AND available_seats <= ?` to prevent lost updates and integer overflow.
+  - Persistent SQLite connections configure `journal_mode = WAL` and `busy_timeout = 5000`.
+- **Historical price preservation**: `bookings.total_price` captures `ticketPrice * tickets` at booking time and remains unaffected by later event price updates.
+- **Error status codes**: `400` (validation/ID/safe-integer overflow), `401` (missing/invalid JWT), `403` (non-admin on admin endpoint), `404` (event not found), `409` (insufficient seats, sold-out, started event, booking conflict), `503` (`SQLITE_BUSY` contention timeout).
