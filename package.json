@@ -1,0 +1,13 @@
+{
+  "name": "evently-e2e-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end Playwright test harness for Evently Event Ticket Booking System",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1"
+  }
+}
