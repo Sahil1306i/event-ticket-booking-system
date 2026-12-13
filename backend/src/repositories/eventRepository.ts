@@ -39,12 +39,12 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
-function isUniqueConstraintError(error: unknown): boolean {
+function isSqliteError(error: unknown, code: string): boolean {
   return (
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
-    (error as { code?: unknown }).code === 'SQLITE_CONSTRAINT_UNIQUE'
+    (error as { code?: unknown }).code === code
   );
 }
 
@@ -76,7 +76,7 @@ export class EventRepository {
 
       return created;
     } catch (error) {
-      if (isUniqueConstraintError(error)) {
+      if (isSqliteError(error, 'SQLITE_CONSTRAINT_UNIQUE')) {
         throw new ConflictError('Event code already exists');
       }
       throw error;
@@ -215,8 +215,20 @@ export class EventRepository {
 
       return updated;
     } catch (error) {
-      if (isUniqueConstraintError(error)) {
+      if (isSqliteError(error, 'SQLITE_CONSTRAINT_UNIQUE')) {
         throw new ConflictError('Event code already exists');
+      }
+      throw error;
+    }
+  }
+
+  delete(id: number): boolean {
+    try {
+      const result = this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+      return result.changes > 0;
+    } catch (error) {
+      if (isSqliteError(error, 'SQLITE_CONSTRAINT_FOREIGNKEY')) {
+        throw new ConflictError('Cannot delete event with existing bookings');
       }
       throw error;
     }

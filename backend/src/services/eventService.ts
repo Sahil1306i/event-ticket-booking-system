@@ -55,6 +55,19 @@ export class EventService {
     });
   }
 
+  deleteEvent(id: number): void {
+    const existing = this.eventRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError('Event not found');
+    }
+
+    if (this.eventRepository.hasBookings(id)) {
+      throw new ConflictError('Cannot delete event with existing bookings');
+    }
+
+    this.eventRepository.delete(id);
+  }
+
   protected currentIsoTimestamp(): string {
     return this.now().toISOString();
   }

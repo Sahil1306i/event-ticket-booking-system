@@ -64,4 +64,15 @@ export class EventController {
       next(error);
     }
   };
+
+  delete = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+      const id = eventIdParamSchema.parse(req.params.id);
+      this.eventService.deleteEvent(id);
+
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  };
 }

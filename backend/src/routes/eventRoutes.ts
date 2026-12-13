@@ -12,6 +12,7 @@ export function createEventRoutes(
   router.get('/search', authenticate, eventController.search);
   router.post('/', authenticate, authorizeAdmin, eventController.create);
   router.put('/:id', authenticate, authorizeAdmin, eventController.update);
+  router.delete('/:id', authenticate, authorizeAdmin, eventController.delete);
 
   return router;
 }
