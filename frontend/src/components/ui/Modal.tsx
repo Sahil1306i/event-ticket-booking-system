@@ -46,7 +46,7 @@ export function Modal({
         onClick={onClose}
       />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} rounded-xl border border-slate-200 bg-white p-6 shadow-xl`}
+        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto ${maxWidthClass} rounded-xl border border-slate-200 bg-white p-6 shadow-xl`}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
