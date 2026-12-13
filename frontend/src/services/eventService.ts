@@ -1,8 +1,12 @@
 import { apiRequest } from './apiClient';
-import type { EventItem, EventSearchFilters } from '../types/event';
+import type { EventItem, EventMutationPayload, EventSearchFilters } from '../types/event';
 
 interface EventsResponseData {
   events: EventItem[];
+}
+
+interface EventResponseData {
+  event: EventItem;
 }
 
 export const eventService = {
@@ -37,5 +41,43 @@ export const eventService = {
       ...(signal ? { signal } : {}),
     });
     return data.events;
+  },
+
+  async createEvent(token: string, payload: EventMutationPayload): Promise<EventItem> {
+    const data = await apiRequest<EventResponseData>('/events', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+    return data.event;
+  },
+
+  async updateEvent(
+    token: string,
+    eventId: number,
+    payload: EventMutationPayload
+  ): Promise<EventItem> {
+    const data = await apiRequest<EventResponseData>(`/events/${eventId}`, {
+      method: 'PUT',
+      token,
+      body: payload,
+    });
+    return data.event;
+  },
+
+  async deleteEvent(token: string, eventId: number): Promise<void> {
+    await apiRequest<void>(`/events/${eventId}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async addSeats(token: string, eventId: number, seats: number): Promise<EventItem> {
+    const data = await apiRequest<EventResponseData>(`/events/${eventId}/add-seats`, {
+      method: 'POST',
+      token,
+      body: { seats },
+    });
+    return data.event;
   },
 };
