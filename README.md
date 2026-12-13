@@ -101,6 +101,8 @@ All booking and seat management endpoints require `Authorization: Bearer <token>
 | --- | --- | --- | --- |
 | `POST` | `/api/events/:id/book` | `USER` / `ADMIN` | Book tickets atomically (`201 Created`) |
 | `POST` | `/api/events/:id/add-seats` | `ADMIN` | Atomically add seat inventory (`200 OK`) |
+| `GET` | `/api/bookings/me` | `USER` / `ADMIN` | Get authenticated user's booking history (`200 OK`) |
+| `POST` | `/api/bookings/:id/cancel` | `Owner` (`USER` / `ADMIN`) | Cancel a confirmed upcoming booking (`200 OK`) |
 
 ### Book Tickets (`POST /api/events/:id/book`)
 
@@ -158,10 +160,63 @@ All booking and seat management endpoints require `Authorization: Bearer <token>
 ### Business Rules, Transactions & Concurrency Protection
 - **Monetary values**: All prices (`ticketPrice`, `totalPrice`) are stored and calculated in integer paise. Requests producing a `totalPrice` or seat sum beyond `Number.MAX_SAFE_INTEGER` are rejected with `400 Bad Request`.
 - **Booking validation & timing**: `tickets` must be a positive safe integer (`.strict()` rejects unknown fields). Bookings for past events or events starting exactly at the current timestamp (`eventDatetime <= now`) are rejected with `409 Conflict`. `userId` is always taken from the verified JWT.
-- **Transaction design (`BEGIN IMMEDIATE`)**: `bookEvent`, `addSeats`, `updateEvent`, and `deleteEvent` execute inside `better-sqlite3` `.immediate()` transactions (`runImmediateTransaction`). This acquires the SQLite write lock before dependent reads, preventing `DEFERRED` lock-upgrade deadlocks (`SQLITE_BUSY`) and stale read-modify-write overwrites.
+- **Booking history (`GET /api/bookings/me`)**: Uses a single parameterized SQL `INNER JOIN` with `events`, returning both `CONFIRMED` and `CANCELLED` bookings ordered by `bookedAt DESC, id DESC`. Includes nested event details (`eventCode`, `name`, `venue`, `category`, `eventDatetime`), preserves historical `totalPrice`, and computes `canCancel` dynamically (`status === 'CONFIRMED' && eventDatetime > now`).
+- **Booking cancellation (`POST /api/bookings/:id/cancel`)**: Requires ownership (`403 Forbidden` for any non-owner, including `ADMIN` users), rejects already-cancelled bookings (`409`), rejects cancellations at or after event start (`409`), marks `status = 'CANCELLED'` via guarded `UPDATE bookings SET status = 'CANCELLED' WHERE id = ? AND user_id = ? AND status = 'CONFIRMED'`, atomically restores the exact ticket count to `events.available_seats`, updates `events.updated_at`, and preserves booking records without deleting them.
+- **Transaction design (`BEGIN IMMEDIATE`)**: `bookEvent`, `cancelBooking`, `addSeats`, `updateEvent`, and `deleteEvent` execute inside `better-sqlite3` `.immediate()` transactions (`runImmediateTransaction`). This acquires the SQLite write lock before dependent reads, preventing `DEFERRED` lock-upgrade deadlocks (`SQLITE_BUSY`) and stale read-modify-write overwrites.
 - **Atomic SQL updates & rollback**:
   - Seat deduction uses `UPDATE events SET available_seats = available_seats - ?, updated_at = ? WHERE id = ? AND available_seats >= ? AND event_datetime > ?` and verifies `changes === 1` before inserting the booking. Any booking insertion failure rolls back the entire transaction.
-  - Seat addition uses `UPDATE events SET available_seats = available_seats + ?, updated_at = ? WHERE id = ? AND available_seats <= ?` to prevent lost updates and integer overflow.
+  - Seat restoration and seat addition use `UPDATE events SET available_seats = available_seats + ?, updated_at = ? WHERE id = ? AND available_seats <= ?` inside `IMMEDIATE` transactions. Any failure rolls back the booking status update and inventory change together.
+  - `addSeats` accounts for `available_seats + outstanding CONFIRMED tickets + seats <= Number.MAX_SAFE_INTEGER` so future legitimate cancellations can never overflow safe integers.
   - Persistent SQLite connections configure `journal_mode = WAL` and `busy_timeout = 5000`.
 - **Historical price preservation**: `bookings.total_price` captures `ticketPrice * tickets` at booking time and remains unaffected by later event price updates.
-- **Error status codes**: `400` (validation/ID/safe-integer overflow), `401` (missing/invalid JWT), `403` (non-admin on admin endpoint), `404` (event not found), `409` (insufficient seats, sold-out, started event, booking conflict), `503` (`SQLITE_BUSY` contention timeout).
+- **Error status codes**: `400` (validation/ID/safe-integer overflow), `401` (missing/invalid JWT), `403` (non-admin on admin endpoint, or non-owner cancelling a booking), `404` (event or booking not found), `409` (insufficient seats, sold-out, started event, already cancelled, booking conflict), `503` (`SQLITE_BUSY` contention timeout).
+
+### My Bookings (`GET /api/bookings/me`)
+
+```json
+// 200 OK
+{
+  "success": true,
+  "data": {
+    "bookings": [
+      {
+        "id": 1,
+        "userId": 2,
+        "eventId": 1,
+        "tickets": 2,
+        "totalPrice": 99800,
+        "bookedAt": "2026-12-15T12:00:00.000Z",
+        "status": "CONFIRMED",
+        "canCancel": true,
+        "event": {
+          "eventCode": "EVT-2026-01",
+          "name": "Tech Summit 2026",
+          "venue": "Bengaluru Convention Center",
+          "category": "Technology",
+          "eventDatetime": "2026-12-25T13:00:00.000Z"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Cancel Booking (`POST /api/bookings/:id/cancel`)
+
+```json
+// 200 OK
+{
+  "success": true,
+  "data": {
+    "booking": {
+      "id": 1,
+      "userId": 2,
+      "eventId": 1,
+      "tickets": 2,
+      "totalPrice": 99800,
+      "bookedAt": "2026-12-15T12:00:00.000Z",
+      "status": "CANCELLED"
+    }
+  }
+}
+```
