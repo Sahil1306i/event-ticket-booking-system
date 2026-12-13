@@ -257,3 +257,9 @@ All screenshots below were captured from the live Evently frontend running again
 - [Create Event Modal](docs/screenshots/10-create-event.png)
 - [Add Seats Modal](docs/screenshots/11-add-seats.png)
 - [Mobile Responsive View](docs/screenshots/12-mobile-view.png)
+
+## Quality, Security & Testing
+
+- **Security Hardening:** API responses disable `x-powered-by`, include standard security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`), restrict CORS via `CORS_ORIGIN`, enforce `100kb` JSON body limits (`413`), return JSON `400`/`404` errors, validate JWT users against persisted DB rows, and rate-limit `/api/auth/*` with an in-memory per-IP fixed-window limiter (single-instance limitation; horizontal scaling would require a shared store).
+- **Testing & Coverage:** See [reports/TEST_REPORT.md](reports/TEST_REPORT.md) for backend (`vitest`), frontend (`vitest` + React Testing Library), and reproducible Playwright E2E (`npm run test:e2e`) verification details, coverage statistics, and reproduction commands.
+- **CI Pipeline:** `.github/workflows/ci.yml` automatically runs linting, TypeScript checks, coverage suites, production builds, and Playwright E2E tests on every push and pull request.
