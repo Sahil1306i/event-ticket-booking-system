@@ -1,12 +1,15 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { JWT_ALGORITHM, JWT_EXPIRES_IN, resolveJwtSecret } from '../models/auth';
+import {
+  BCRYPT_SALT_ROUNDS,
+  JWT_ALGORITHM,
+  JWT_EXPIRES_IN,
+  resolveJwtSecret,
+} from '../models/auth';
 import { ConflictError, UnauthorizedError } from '../models/errors';
 import { toSafeUser, type SafeUser } from '../models/user';
 import type { UserRepository } from '../repositories/userRepository';
 import type { LoginInput, RegisterInput } from '../validators/authValidator';
-
-const BCRYPT_SALT_ROUNDS = 12;
 
 export interface LoginResult {
   token: string;

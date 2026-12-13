@@ -3,6 +3,7 @@ import type { UserRole } from './user';
 
 export const JWT_ALGORITHM = 'HS256' as const;
 export const JWT_EXPIRES_IN = '24h';
+export const BCRYPT_SALT_ROUNDS = 12;
 
 export interface AuthenticatedUser {
   id: number;
