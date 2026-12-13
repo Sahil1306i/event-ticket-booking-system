@@ -151,3 +151,10 @@ export const eventSearchQuerySchema = z
   });
 
 export type EventSearchQueryInput = z.infer<typeof eventSearchQuerySchema>;
+
+export const eventIdParamSchema = z
+  .string()
+  .trim()
+  .regex(/^[1-9]\d*$/, 'Invalid event ID')
+  .transform(Number)
+  .refine(Number.isSafeInteger, 'Invalid event ID');

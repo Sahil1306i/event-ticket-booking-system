@@ -21,6 +21,10 @@ export interface CreateEventInput {
   availableSeats: number;
 }
 
+export interface UpdateEventInput extends CreateEventInput {
+  updatedAt: string;
+}
+
 export interface EventSearchFilters {
   nowIso: string;
   name?: string | undefined;

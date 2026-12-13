@@ -1,4 +1,4 @@
-import { ConflictError } from '../models/errors';
+import { ConflictError, NotFoundError } from '../models/errors';
 import type { Event } from '../models/event';
 import type { EventRepository } from '../repositories/eventRepository';
 import type { EventBodyInput, EventSearchQueryInput } from '../validators/eventValidator';
@@ -26,6 +26,32 @@ export class EventService {
     return this.eventRepository.search({
       ...query,
       nowIso: this.currentIsoTimestamp(),
+    });
+  }
+
+  updateEvent(id: number, input: EventBodyInput): Event {
+    const existing = this.eventRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundError('Event not found');
+    }
+
+    const existingByCode = this.eventRepository.findByEventCode(input.eventCode);
+    if (existingByCode && existingByCode.id !== id) {
+      throw new ConflictError('Event code already exists');
+    }
+
+    if (this.eventRepository.hasBookings(id)) {
+      if (input.eventDatetime !== existing.eventDatetime) {
+        throw new ConflictError('Cannot change event date and time when bookings exist');
+      }
+      if (input.availableSeats !== existing.availableSeats) {
+        throw new ConflictError('Cannot directly replace available seats when bookings exist');
+      }
+    }
+
+    return this.eventRepository.update(id, {
+      ...input,
+      updatedAt: this.currentIsoTimestamp(),
     });
   }
 

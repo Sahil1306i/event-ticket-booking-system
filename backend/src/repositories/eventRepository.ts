@@ -1,6 +1,11 @@
 import type Database from 'better-sqlite3';
 import { ConflictError } from '../models/errors';
-import type { CreateEventInput, Event, EventSearchFilters } from '../models/event';
+import type {
+  CreateEventInput,
+  Event,
+  EventSearchFilters,
+  UpdateEventInput,
+} from '../models/event';
 
 interface EventRow {
   id: number;
@@ -167,5 +172,53 @@ export class EventRepository {
 
     const rows = this.db.prepare(sql).all(...params) as EventRow[];
     return rows.map(mapEventRow);
+  }
+
+  hasBookings(eventId: number): boolean {
+    const row = this.db
+      .prepare('SELECT 1 FROM bookings WHERE event_id = ? LIMIT 1')
+      .get(eventId);
+    return row !== undefined;
+  }
+
+  update(id: number, input: UpdateEventInput): Event {
+    try {
+      this.db
+        .prepare(
+          `UPDATE events
+           SET event_code = ?,
+               name = ?,
+               venue = ?,
+               category = ?,
+               event_datetime = ?,
+               ticket_price = ?,
+               available_seats = ?,
+               updated_at = ?
+           WHERE id = ?`
+        )
+        .run(
+          input.eventCode,
+          input.name,
+          input.venue,
+          input.category,
+          input.eventDatetime,
+          input.ticketPrice,
+          input.availableSeats,
+          input.updatedAt,
+          id
+        );
+
+      const updated = this.findById(id);
+      if (!updated) {
+        throw new Error('Failed to retrieve updated event');
+      }
+
+      return updated;
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw new ConflictError('Event code already exists');
+      }
+      throw error;
+    }
   }
 }

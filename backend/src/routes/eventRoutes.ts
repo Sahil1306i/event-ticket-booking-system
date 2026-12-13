@@ -11,6 +11,7 @@ export function createEventRoutes(
   router.get('/', authenticate, eventController.listUpcoming);
   router.get('/search', authenticate, eventController.search);
   router.post('/', authenticate, authorizeAdmin, eventController.create);
+  router.put('/:id', authenticate, authorizeAdmin, eventController.update);
 
   return router;
 }

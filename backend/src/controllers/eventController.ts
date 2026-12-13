@@ -1,6 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { EventService } from '../services/eventService';
-import { eventBodySchema, eventSearchQuerySchema } from '../validators/eventValidator';
+import {
+  eventBodySchema,
+  eventIdParamSchema,
+  eventSearchQuerySchema,
+} from '../validators/eventValidator';
 
 export class EventController {
   constructor(private readonly eventService: EventService) {}
@@ -40,6 +44,21 @@ export class EventController {
       res.status(200).json({
         success: true,
         data: { events },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  update = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+      const id = eventIdParamSchema.parse(req.params.id);
+      const input = eventBodySchema.parse(req.body);
+      const event = this.eventService.updateEvent(id, input);
+
+      res.status(200).json({
+        success: true,
+        data: { event },
       });
     } catch (error) {
       next(error);
