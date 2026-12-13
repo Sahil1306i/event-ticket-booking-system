@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Calendar, CheckCircle2, MapPin, Minus, Plus, Ticket } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -35,14 +35,6 @@ export function BookTicketsModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<BookingRecord | null>(null);
   const submitLockRef = useRef(false);
-
-  useEffect(() => {
-    setTicketsInput('1');
-    setErrorMessage(null);
-    setConfirmedBooking(null);
-    setIsSubmitting(false);
-    submitLockRef.current = false;
-  }, [event?.id]);
 
   if (!event) {
     return null;

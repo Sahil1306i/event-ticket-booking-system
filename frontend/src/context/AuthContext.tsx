@@ -1,29 +1,14 @@
-import {
-  createContext,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setUnauthorizedHandler } from '../services/apiClient';
 import { authService } from '../services/authService';
 import type { AuthUser, LoginPayload } from '../types/auth';
-
-export const AUTH_TOKEN_STORAGE_KEY = 'evently_auth_token';
-export const AUTH_USER_STORAGE_KEY = 'evently_auth_user';
-
-export interface AuthContextValue {
-  user: AuthUser | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isAdmin: boolean;
-  login: (payload: LoginPayload) => Promise<AuthUser>;
-  logout: () => void;
-}
-
-export const AuthContext = createContext<AuthContextValue | null>(null);
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  AUTH_USER_STORAGE_KEY,
+  AuthContext,
+  type AuthContextValue,
+} from './authContextObject';
 
 function readStoredSession(): { token: string | null; user: AuthUser | null } {
   try {

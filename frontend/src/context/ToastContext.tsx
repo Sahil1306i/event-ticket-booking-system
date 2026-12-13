@@ -1,19 +1,12 @@
-import { createContext, useCallback, useState, type ReactNode } from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { ToastContext, type ToastType } from './toastContextObject';
 
-export type ToastType = 'success' | 'error';
-
-export interface ToastItem {
+interface ToastItem {
   id: number;
   type: ToastType;
   message: string;
 }
-
-export interface ToastContextValue {
-  showToast: (message: string, type?: ToastType) => void;
-}
-
-export const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);

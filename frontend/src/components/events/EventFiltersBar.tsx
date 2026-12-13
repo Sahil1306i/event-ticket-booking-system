@@ -1,26 +1,7 @@
 import type { FormEvent } from 'react';
 import { Filter, Loader2, Search, X } from 'lucide-react';
+import type { EventFilterFormValues } from '../../types/event';
 import { Button } from '../ui/Button';
-
-export interface EventFilterFormValues {
-  name: string;
-  venue: string;
-  category: string;
-  startDate: string;
-  endDate: string;
-  minPriceRupees: string;
-  maxPriceRupees: string;
-}
-
-export const EMPTY_EVENT_FILTERS: EventFilterFormValues = {
-  name: '',
-  venue: '',
-  category: '',
-  startDate: '',
-  endDate: '',
-  minPriceRupees: '',
-  maxPriceRupees: '',
-};
 
 export interface EventFiltersBarProps {
   values: EventFilterFormValues;

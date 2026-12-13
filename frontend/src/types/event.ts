@@ -30,3 +30,23 @@ export interface EventSearchFilters {
   minPrice?: number;
   maxPrice?: number;
 }
+
+export interface EventFilterFormValues {
+  name: string;
+  venue: string;
+  category: string;
+  startDate: string;
+  endDate: string;
+  minPriceRupees: string;
+  maxPriceRupees: string;
+}
+
+export const EMPTY_EVENT_FILTERS: EventFilterFormValues = {
+  name: '',
+  venue: '',
+  category: '',
+  startDate: '',
+  endDate: '',
+  minPriceRupees: '',
+  maxPriceRupees: '',
+};

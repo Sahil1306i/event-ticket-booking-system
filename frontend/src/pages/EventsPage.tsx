@@ -2,17 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { CalendarX2 } from 'lucide-react';
 import { BookTicketsModal } from '../components/bookings/BookTicketsModal';
 import { EventCard } from '../components/events/EventCard';
-import {
-  EMPTY_EVENT_FILTERS,
-  EventFiltersBar,
-  type EventFilterFormValues,
-} from '../components/events/EventFiltersBar';
+import { EventFiltersBar } from '../components/events/EventFiltersBar';
 import { Button } from '../components/ui/Button';
 import { EventCardSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { eventService } from '../services/eventService';
 import { ApiError } from '../types/api';
-import type { EventItem, EventSearchFilters } from '../types/event';
+import {
+  EMPTY_EVENT_FILTERS,
+  type EventFilterFormValues,
+  type EventItem,
+  type EventSearchFilters,
+} from '../types/event';
 import { rupeesToPaise } from '../utils/currency';
 import { toEndDateBoundaryIso, toStartDateBoundaryIso } from '../utils/datetime';
 
@@ -148,11 +149,36 @@ export function EventsPage() {
   );
 
   useEffect(() => {
-    void fetchEvents(EMPTY_EVENT_FILTERS);
+    if (!token) return;
+    const controller = new AbortController();
+    const requestId = ++latestRequestIdRef.current;
+
+    void eventService
+      .listUpcoming(token, controller.signal)
+      .then((result) => {
+        if (requestId !== latestRequestIdRef.current) return;
+        setEvents(result);
+        setAppliedFilters(EMPTY_EVENT_FILTERS);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (requestId !== latestRequestIdRef.current) return;
+        setLoadError(
+          err instanceof ApiError ? err.message : 'Unable to load upcoming events right now.'
+        );
+      })
+      .finally(() => {
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+        }
+      });
+
     return () => {
+      controller.abort();
       abortControllerRef.current?.abort();
     };
-  }, [fetchEvents]);
+  }, [token]);
 
   const handleFilterChange = (field: keyof EventFilterFormValues, value: string) => {
     setDraftFilters((prev) => ({ ...prev, [field]: value }));
@@ -288,6 +314,7 @@ export function EventsPage() {
       </section>
 
       <BookTicketsModal
+        key={selectedEvent?.id ?? 'closed'}
         event={selectedEvent}
         onClose={() => setSelectedEventId(null)}
         onBookingSuccess={() => void fetchEvents(appliedFilters)}

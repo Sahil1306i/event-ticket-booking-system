@@ -54,8 +54,33 @@ export function AdminEventsPage() {
   );
 
   useEffect(() => {
-    void loadEvents('');
-  }, [loadEvents]);
+    if (!token) return;
+    let active = true;
+
+    void eventService
+      .listUpcoming(token)
+      .then((items) => {
+        if (!active) return;
+        setEvents(items);
+        setAppliedQuery('');
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(
+          err instanceof ApiError ? err.message : 'Unable to load upcoming events.'
+        );
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -277,17 +302,21 @@ export function AdminEventsPage() {
         </div>
       </div>
 
-      <EventFormModal
-        isOpen={isFormOpen}
-        editingEvent={editingEvent}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditingEvent(null);
-        }}
-        onSaved={() => void loadEvents(appliedQuery)}
-      />
+      {isFormOpen && (
+        <EventFormModal
+          key={editingEvent ? `edit-${editingEvent.id}` : 'create'}
+          isOpen={isFormOpen}
+          editingEvent={editingEvent}
+          onClose={() => {
+            setIsFormOpen(false);
+            setEditingEvent(null);
+          }}
+          onSaved={() => void loadEvents(appliedQuery)}
+        />
+      )}
 
       <AddSeatsModal
+        key={seatsTarget?.id ?? 'closed'}
         event={seatsTarget}
         onClose={() => setSeatsTarget(null)}
         onAdded={() => void loadEvents(appliedQuery)}

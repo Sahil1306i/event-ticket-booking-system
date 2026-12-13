@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { AlertCircle, Info } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -37,41 +37,22 @@ export function EventFormModal({
   const { token } = useAuth();
   const { showToast } = useToast();
 
-  const [eventCode, setEventCode] = useState('');
-  const [name, setName] = useState('');
-  const [venue, setVenue] = useState('');
-  const [category, setCategory] = useState('');
-  const [eventDatetime, setEventDatetime] = useState('');
-  const [ticketPriceRupees, setTicketPriceRupees] = useState('');
-  const [availableSeats, setAvailableSeats] = useState('');
+  const [eventCode, setEventCode] = useState(() => editingEvent?.eventCode ?? '');
+  const [name, setName] = useState(() => editingEvent?.name ?? '');
+  const [venue, setVenue] = useState(() => editingEvent?.venue ?? '');
+  const [category, setCategory] = useState(() => editingEvent?.category ?? '');
+  const [eventDatetime, setEventDatetime] = useState(() =>
+    editingEvent ? isoToLocalDateTimeInput(editingEvent.eventDatetime) : ''
+  );
+  const [ticketPriceRupees, setTicketPriceRupees] = useState(() =>
+    editingEvent ? paiseToRupeesInput(editingEvent.ticketPrice) : ''
+  );
+  const [availableSeats, setAvailableSeats] = useState(() =>
+    editingEvent ? String(editingEvent.availableSeats) : ''
+  );
   const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setFieldErrors({});
-    setServerError(null);
-    setIsSubmitting(false);
-
-    if (editingEvent) {
-      setEventCode(editingEvent.eventCode);
-      setName(editingEvent.name);
-      setVenue(editingEvent.venue);
-      setCategory(editingEvent.category);
-      setEventDatetime(isoToLocalDateTimeInput(editingEvent.eventDatetime));
-      setTicketPriceRupees(paiseToRupeesInput(editingEvent.ticketPrice));
-      setAvailableSeats(String(editingEvent.availableSeats));
-    } else {
-      setEventCode('');
-      setName('');
-      setVenue('');
-      setCategory('');
-      setEventDatetime('');
-      setTicketPriceRupees('');
-      setAvailableSeats('');
-    }
-  }, [isOpen, editingEvent]);
 
   const validate = (): { payload: EventMutationPayload | null; errors: FormErrors } => {
     const errors: FormErrors = {};

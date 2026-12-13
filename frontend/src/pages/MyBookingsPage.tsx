@@ -46,8 +46,30 @@ export function MyBookingsPage() {
   }, [token]);
 
   useEffect(() => {
-    void loadBookings();
-  }, [loadBookings]);
+    if (!token) return;
+    let active = true;
+
+    void bookingService
+      .getMyBookings(token)
+      .then((items) => {
+        if (!active) return;
+        setBookings(items);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(err instanceof ApiError ? err.message : 'Unable to load your bookings.');
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const counts = useMemo(
     () => ({

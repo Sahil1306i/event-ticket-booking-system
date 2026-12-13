@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -23,13 +23,6 @@ export function AddSeatsModal({ event, onClose, onAdded }: AddSeatsModalProps) {
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    setSeatsInput('');
-    setFieldError(undefined);
-    setServerError(null);
-    setIsSubmitting(false);
-  }, [event?.id]);
 
   if (!event) {
     return null;
