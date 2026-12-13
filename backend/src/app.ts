@@ -24,7 +24,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   if (options.db) {
     const userRepository = new UserRepository(options.db);
-    const authService = new AuthService(userRepository);
+    const authService = new AuthService(userRepository, options.jwtSecret);
     const authController = new AuthController(authService);
     app.use('/api/auth', createAuthRoutes(authController));
   }
