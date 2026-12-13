@@ -16,7 +16,14 @@ function extractBearerToken(authorizationHeader: string | undefined): string {
   return parts[1];
 }
 
-export function createAuthenticateMiddleware(jwtSecret?: string): RequestHandler {
+export type UserLookupFn = (
+  userId: number
+) => { id: number; role: 'USER' | 'ADMIN' } | null | undefined;
+
+export function createAuthenticateMiddleware(
+  jwtSecret?: string,
+  findUserById?: UserLookupFn
+): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
       const token = extractBearerToken(req.headers.authorization);
@@ -34,10 +41,22 @@ export function createAuthenticateMiddleware(jwtSecret?: string): RequestHandler
         throw new UnauthorizedError('Invalid authentication token claims');
       }
 
-      req.user = {
-        id: claimsResult.data.userId,
-        role: claimsResult.data.role,
-      };
+      if (findUserById) {
+        const persistedUser = findUserById(claimsResult.data.userId);
+        if (!persistedUser) {
+          throw new UnauthorizedError('Invalid or expired authentication token');
+        }
+
+        req.user = {
+          id: persistedUser.id,
+          role: persistedUser.role,
+        };
+      } else {
+        req.user = {
+          id: claimsResult.data.userId,
+          role: claimsResult.data.role,
+        };
+      }
 
       next();
     } catch (error) {

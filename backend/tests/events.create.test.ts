@@ -38,8 +38,14 @@ describe('POST /api/events', () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'events-create-'));
     db = createDatabase(path.join(tempDir, 'test.db'));
     app = createApp({ db, jwtSecret: TEST_JWT_SECRET });
-    adminToken = makeToken(1, 'ADMIN');
-    userToken = makeToken(2, 'USER');
+    const adminRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Admin User', 'admin@events-create.test', 'hash', 'ADMIN');
+    const userRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Normal User', 'user@events-create.test', 'hash', 'USER');
+    adminToken = makeToken(Number(adminRes.lastInsertRowid), 'ADMIN');
+    userToken = makeToken(Number(userRes.lastInsertRowid), 'USER');
   });
 
   afterEach(() => {

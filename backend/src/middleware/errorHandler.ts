@@ -21,6 +21,15 @@ export function errorHandler(
     return;
   }
 
+  const payloadError = error as { status?: number; type?: string };
+  if (payloadError.status === 413 || payloadError.type === 'entity.too.large') {
+    res.status(413).json({
+      success: false,
+      message: 'Request payload is too large',
+    });
+    return;
+  }
+
   if (error instanceof SyntaxError && (error as JsonSyntaxError).status === 400) {
     res.status(400).json({
       success: false,

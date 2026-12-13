@@ -35,8 +35,14 @@ describe('PUT /api/events/:id', () => {
       jwtSecret: TEST_JWT_SECRET,
       now: () => currentNow,
     });
-    adminToken = makeToken(1, 'ADMIN');
-    userToken = makeToken(2, 'USER');
+    const adminRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Admin User', 'admin@events-update.test', 'hash', 'ADMIN');
+    const userRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Normal User', 'user@events-update.test', 'hash', 'USER');
+    adminToken = makeToken(Number(adminRes.lastInsertRowid), 'ADMIN');
+    userToken = makeToken(Number(userRes.lastInsertRowid), 'USER');
 
     const result = db
       .prepare(

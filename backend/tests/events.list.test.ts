@@ -32,7 +32,10 @@ describe('GET /api/events', () => {
       jwtSecret: TEST_JWT_SECRET,
       now: () => FIXED_NOW,
     });
-    userToken = makeToken(2, 'USER');
+    const userRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Normal User', 'user@events-list.test', 'hash', 'USER');
+    userToken = makeToken(Number(userRes.lastInsertRowid), 'USER');
   });
 
   afterEach(() => {

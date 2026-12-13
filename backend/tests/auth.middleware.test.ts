@@ -186,4 +186,35 @@ describe('Authentication and authorization middleware', () => {
       },
     });
   });
+
+  it('uses the persisted database role when findUserById is provided', async () => {
+    const app = express();
+    app.use(express.json());
+    const authenticate = createAuthenticateMiddleware(TEST_SECRET, (userId) =>
+      userId === 5 ? { id: 5, role: 'USER' } : null
+    );
+    app.post('/admin-only', authenticate, authorizeRoles('ADMIN'), (req: Request, res: Response) => {
+      res.status(200).json({ success: true, data: { user: req.user } });
+    });
+    app.use(errorHandler);
+
+    const staleAdminToken = jwt.sign({ userId: 5, role: 'ADMIN' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '24h',
+    });
+
+    const downgradedResponse = await request(app)
+      .post('/admin-only')
+      .set('Authorization', `Bearer ${staleAdminToken}`);
+    expect(downgradedResponse.status).toBe(403);
+
+    const deletedToken = jwt.sign({ userId: 99, role: 'ADMIN' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '24h',
+    });
+    const missingResponse = await request(app)
+      .post('/admin-only')
+      .set('Authorization', `Bearer ${deletedToken}`);
+    expect(missingResponse.status).toBe(401);
+  });
 });

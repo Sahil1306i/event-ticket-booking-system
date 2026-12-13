@@ -58,8 +58,10 @@ describe('POST /api/events/:id/add-seats', () => {
       jwtSecret: TEST_JWT_SECRET,
       now: () => FIXED_NOW,
     });
-    adminToken = makeToken(1, 'ADMIN');
-    userToken = makeToken(2, 'USER');
+
+    const adminRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Admin User', 'admin@events-add-seats.test', 'hash', 'ADMIN');
 
     userIds = [];
     for (let i = 1; i <= 6; i += 1) {
@@ -68,6 +70,8 @@ describe('POST /api/events/:id/add-seats', () => {
         .run(`User ${i}`, `u${i}@example.com`, 'hash', 'USER');
       userIds.push(Number(u.lastInsertRowid));
     }
+    adminToken = makeToken(Number(adminRes.lastInsertRowid), 'ADMIN');
+    userToken = makeToken(userIds[0]!, 'USER');
   });
 
   afterEach(() => {

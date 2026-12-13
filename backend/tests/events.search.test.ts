@@ -32,7 +32,10 @@ describe('GET /api/events/search', () => {
       jwtSecret: TEST_JWT_SECRET,
       now: () => FIXED_NOW,
     });
-    userToken = makeToken(2, 'USER');
+    const userRes = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run('Normal User', 'user@events-search.test', 'hash', 'USER');
+    userToken = makeToken(Number(userRes.lastInsertRowid), 'USER');
 
     const insert = db.prepare(
       `INSERT INTO events (event_code, name, venue, category, event_datetime, ticket_price, available_seats)
