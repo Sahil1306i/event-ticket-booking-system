@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { runImmediateTransaction } from '../database';
 import type { Booking } from '../models/booking';
 import { ConflictError, NotFoundError, ValidationError } from '../models/errors';
 import type { BookingRepository } from '../repositories/bookingRepository';
@@ -13,7 +14,7 @@ export class BookingService {
   ) {}
 
   bookEvent(userId: number, eventId: number, tickets: number): Booking {
-    const runBooking = this.db.transaction((): Booking => {
+    return runImmediateTransaction(this.db, () => {
       const event = this.eventRepository.findById(eventId);
       if (!event) {
         throw new NotFoundError('Event not found');
@@ -47,7 +48,5 @@ export class BookingService {
         status: 'CONFIRMED',
       });
     });
-
-    return runBooking();
   }
 }

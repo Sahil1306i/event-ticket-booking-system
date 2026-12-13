@@ -1,3 +1,5 @@
+import type Database from 'better-sqlite3';
+import { runImmediateTransaction } from '../database';
 import { ConflictError, NotFoundError } from '../models/errors';
 import type { Event } from '../models/event';
 import type { EventRepository } from '../repositories/eventRepository';
@@ -6,7 +8,8 @@ import type { EventBodyInput, EventSearchQueryInput } from '../validators/eventV
 export class EventService {
   constructor(
     private readonly eventRepository: EventRepository,
-    private readonly now: () => Date = () => new Date()
+    private readonly now: () => Date = () => new Date(),
+    private readonly db?: Database.Database
   ) {}
 
   createEvent(input: EventBodyInput): Event {
@@ -30,42 +33,54 @@ export class EventService {
   }
 
   updateEvent(id: number, input: EventBodyInput): Event {
-    const existing = this.eventRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundError('Event not found');
-    }
-
-    const existingByCode = this.eventRepository.findByEventCode(input.eventCode);
-    if (existingByCode && existingByCode.id !== id) {
-      throw new ConflictError('Event code already exists');
-    }
-
-    if (this.eventRepository.hasBookings(id)) {
-      if (input.eventDatetime !== existing.eventDatetime) {
-        throw new ConflictError('Cannot change event date and time when bookings exist');
+    const execute = (): Event => {
+      const existing = this.eventRepository.findById(id);
+      if (!existing) {
+        throw new NotFoundError('Event not found');
       }
-      if (input.availableSeats !== existing.availableSeats) {
-        throw new ConflictError('Cannot directly replace available seats when bookings exist');
-      }
-    }
 
-    return this.eventRepository.update(id, {
-      ...input,
-      updatedAt: this.currentIsoTimestamp(),
-    });
+      const existingByCode = this.eventRepository.findByEventCode(input.eventCode);
+      if (existingByCode && existingByCode.id !== id) {
+        throw new ConflictError('Event code already exists');
+      }
+
+      if (this.eventRepository.hasBookings(id)) {
+        if (input.eventDatetime !== existing.eventDatetime) {
+          throw new ConflictError('Cannot change event date and time when bookings exist');
+        }
+        if (input.availableSeats !== existing.availableSeats) {
+          throw new ConflictError('Cannot directly replace available seats when bookings exist');
+        }
+      }
+
+      return this.eventRepository.update(id, {
+        ...input,
+        updatedAt: this.currentIsoTimestamp(),
+      });
+    };
+
+    return this.db ? runImmediateTransaction(this.db, execute) : execute();
   }
 
   deleteEvent(id: number): void {
-    const existing = this.eventRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundError('Event not found');
-    }
+    const execute = (): void => {
+      const existing = this.eventRepository.findById(id);
+      if (!existing) {
+        throw new NotFoundError('Event not found');
+      }
 
-    if (this.eventRepository.hasBookings(id)) {
-      throw new ConflictError('Cannot delete event with existing bookings');
-    }
+      if (this.eventRepository.hasBookings(id)) {
+        throw new ConflictError('Cannot delete event with existing bookings');
+      }
 
-    this.eventRepository.delete(id);
+      this.eventRepository.delete(id);
+    };
+
+    if (this.db) {
+      runImmediateTransaction(this.db, execute);
+      return;
+    }
+    execute();
   }
 
   protected currentIsoTimestamp(): string {

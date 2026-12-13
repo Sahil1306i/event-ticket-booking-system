@@ -42,7 +42,7 @@ export function createApp(options: AppOptions = {}): Express {
     app.use('/api/auth', createAuthRoutes(authController));
 
     const eventRepository = new EventRepository(options.db);
-    const eventService = new EventService(eventRepository, options.now);
+    const eventService = new EventService(eventRepository, options.now, options.db);
     const eventController = new EventController(eventService);
 
     const bookingRepository = new BookingRepository(options.db);
