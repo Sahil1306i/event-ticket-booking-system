@@ -261,7 +261,7 @@ describe('Event Discovery Page and Search Filters', () => {
 
     expect(await screen.findByText(/no matching events/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /clear filters/i }));
+    await user.click(screen.getAllByRole('button', { name: /clear filters/i })[0]!);
     expect(await screen.findByText('Indie Jazz Evening')).toBeInTheDocument();
   });
 });
