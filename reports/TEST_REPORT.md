@@ -30,7 +30,7 @@
 | Metric | Covered | Total | Percentage | Target |
 | :--- | :---: | :---: | :---: | :---: |
 | Statements | 1402 | 1550 | **90.45%** | > 90% |
-| Branches | 287 | 330 | **86.96%** | > 85% |
+| Branches | 288 | 331 | **87.00%** | > 85% |
 | Functions | 103 | 110 | **93.63%** | — |
 | Lines | 1402 | 1550 | **90.45%** | > 90% |
 
@@ -84,7 +84,7 @@ All 6 Playwright Chromium scenarios executed sequentially (`workers: 1`) against
 - **TypeScript (`npm run typecheck`):** Passed (`tsc --noEmit` in backend, `tsc -b --noEmit` in frontend).
 - **Production Builds (`npm run build`):** Passed in both `backend/` (`tsc`) and `frontend/` (`tsc -b && vite build`).
 - **Fresh Installation Verification:** Verified in an isolated temporary clone (`npm ci`, `.env` configuration from `.env.example`, `npm run seed:admin`, `npm run seed:demo` seeding 11 events, full backend/frontend test suites, production builds, and live `/health` `200` + frontend `/login` `200` responses).
-- **GitHub Actions CI (`.github/workflows/ci.yml`):** Executed on `ubuntu-latest` with Node `22` (run `49106091925`, `CI_WATCH_EXIT=0`, 2m27s), passing lint, typecheck, coverage, builds, Playwright E2E, and uploading `backend-coverage`, `frontend-coverage`, and `playwright-report` artifacts. *(Re-verified after subsequent documentation/screenshot updates on push.)*
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** Executed on `ubuntu-latest` with Node `22` (runs `49106091925` in `2m27s` and `49106466512` on commit `83daf04` in `2m13s`, both exiting `0`), passing lint, typecheck, coverage, builds, Playwright E2E, and uploading `backend-coverage`, `frontend-coverage`, and `playwright-report` artifacts. *(Re-verified after final documentation commits on push.)*
 
 ## 8. Known Limitations
 
