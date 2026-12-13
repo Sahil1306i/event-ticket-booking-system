@@ -317,4 +317,10 @@ This project used two AI tools in complementary roles under candidate direction 
 Development followed an iterative loop: ChatGPT translated assessment goals and candidate architectural preferences into phased specifications, edge-case checklists, and review criteria; Antigravity executed each RED-GREEN-REFACTOR cycle against real local files, SQLite databases, Vite builds, browsers, and CI runners, producing test outputs and artifacts that were then reviewed before moving to the next phase.
 
 ### Candidate Personal Reflection
-*[Pending Candidate Input: Add your personal reflection here on how using AI tools impacted your workflow, verification habits, and design ownership.]*
+During the assessment, I used both ChatGPT and Antigravity as supplementary AI systems for development. ChatGPT allowed me to understand the assessment requirements, assess architectural solutions, find edge cases and split the project into phases of development. Antigravity was helpful with implementing the designed functionality, conducting tests, debugging and managing Git.
+
+The development process was incrementally managed by providing instructions for implementation, assessing the progress reports and requiring additional verification before moving to the next phase.
+
+Instead of just assessing the functionality of the application based on how it works, we focused on automated testing, maintaining database consistency, transactions, security and reproducibility of the results. The special attention was paid to preventing overbooking of seats due to booking concurrency and restoring seats after cancelations.
+
+The exercise showed how AI could assist in many stages of the software development life cycle – from planning and implementing to testing and documenting. It also highlighted the importance of verifying the work done by AI through testing, version control and reproducibility.
