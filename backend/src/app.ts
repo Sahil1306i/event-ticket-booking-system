@@ -17,10 +17,17 @@ import { AuthService } from './services/authService';
 import { BookingService } from './services/bookingService';
 import { EventService } from './services/eventService';
 
+export interface AuthRateLimitOptions {
+  windowMs: number;
+  maxRequests: number;
+}
+
 export interface AppOptions {
   db?: Database.Database;
   jwtSecret?: string;
   now?: () => Date;
+  corsOrigin?: string | string[];
+  authRateLimit?: AuthRateLimitOptions;
 }
 
 export function createApp(options: AppOptions = {}): Express {
